@@ -5,10 +5,10 @@
 <h1 align="center">Drakengard 3 Save Editor · Редактор сохранений Drakengard 3</h1>
 
 <p align="center">
-  <img src="assets/Drakengard-3-Save-Editor-(1)" width="48%">
-  <img src="assets/Drakengard-3-Save-Editor-(2)" width="48%">
-  <img src="assets/Drakengard-3-Save-Editor-(3)" width="48%">
-  <img src="assets/Drakengard-3-Save-Editor-(4)" width="48%">
+  <img src="assets/screenshot-1.png" width="48%">
+  <img src="assets/screenshot-2.png" width="48%">
+  <img src="assets/screenshot-3.png" width="48%">
+  <img src="assets/screenshot-4.png" width="48%">
 </p>
 
 A small, clean, MIT-licensed save editor for **Drakengard 3** saves (any
