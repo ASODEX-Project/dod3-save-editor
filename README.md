@@ -16,10 +16,16 @@ look as the dod3-recomp launcher, with a Russian / English interface.
 > project. The program contains no game assets. **Keep a copy of your saves.**
 
 <p align="center">
-  <img src="assets/screenshot-1.png" width="48%">
-  <img src="assets/screenshot-2.png" width="48%">
-  <img src="assets/screenshot-3.png" width="48%">
-  <img src="assets/screenshot-4.png" width="48%">
+  <img src="assets/screenshot-1-en.png" width="48%">
+  <img src="assets/screenshot-2-en.png" width="48%">
+  <img src="assets/screenshot-3-en.png" width="48%">
+  <img src="assets/screenshot-4-en.png" width="48%">
+</p>
+<p align="center">
+  <img src="assets/screenshot-1-ru.png" width="48%">
+  <img src="assets/screenshot-2-ru.png" width="48%">
+  <img src="assets/screenshot-3-ru.png" width="48%">
+  <img src="assets/screenshot-4-ru.png" width="48%">
 </p>
 
 ## Using it · Как пользоваться
