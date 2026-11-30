@@ -4,13 +4,6 @@
 
 <h1 align="center">Drakengard 3 Save Editor · Редактор сохранений Drakengard 3</h1>
 
-<p align="center">
-  <img src="assets/screenshot-1.png" width="48%">
-  <img src="assets/screenshot-2.png" width="48%">
-  <img src="assets/screenshot-3.png" width="48%">
-  <img src="assets/screenshot-4.png" width="48%">
-</p>
-
 A small, clean, MIT-licensed save editor for **Drakengard 3** saves (any
 region: BLUS31197, NPUB31251, NPEB01407, BLJM61043) from **[dod3-recomp](https://github.com/soyjxck/dod3-recomp)** and **RPCS3**.
 Native Windows program (Win32 + Direct3D 11 + Dear ImGui), the same stack and
@@ -21,6 +14,13 @@ look as the dod3-recomp launcher, with a Russian / English interface.
 
 > Fan-made and unofficial. Not affiliated with Square Enix or the dod3-recomp
 > project. The program contains no game assets. **Keep a copy of your saves.**
+
+<p align="center">
+  <img src="assets/screenshot-1.png" width="48%">
+  <img src="assets/screenshot-2.png" width="48%">
+  <img src="assets/screenshot-3.png" width="48%">
+  <img src="assets/screenshot-4.png" width="48%">
+</p>
 
 ## Using it · Как пользоваться
 
