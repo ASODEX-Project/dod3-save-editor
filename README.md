@@ -1,0 +1,140 @@
+# Drakengard 3 Save Editor · Редактор сохранений Drakengard 3
+
+A small, clean, MIT-licensed save editor for **Drakengard 3** saves (any
+region: BLUS31197, NPUB31251, NPEB01407, BLJM61043) from **[dod3-recomp](https://github.com/soyjxck/dod3-recomp)** and **RPCS3**.
+Native Windows program (Win32 + Direct3D 11 + Dear ImGui), the same stack and
+look as the dod3-recomp launcher, with a Russian / English interface.
+
+Небольшой открытый (MIT) редактор сохранений **Drakengard 3** для dod3-recomp
+и RPCS3. Интерфейс на русском и английском, переключатель в правом верхнем углу.
+
+> Fan-made and unofficial. Not affiliated with Square Enix or the dod3-recomp
+> project. The program contains no game assets. **Keep a copy of your saves.**
+
+## Using it · Как пользоваться
+
+1. Close the game. · Закройте игру.
+2. Run `dod3-save-editor.exe` (one file, no installer, no extra DLLs).
+3. Drop the save's `PAYLOAD` onto the window, or press **Open PAYLOAD…** (Ctrl+O).
+   Перетащите `PAYLOAD` из папки сейва в окно или нажмите **Открыть PAYLOAD…**.
+   The file can also be dropped onto the .exe itself.
+4. Edit, then **Save** (Ctrl+S). With **Back up to .bak** on (default), the
+   previous file is kept next to it as `PAYLOAD.bak`.
+   Сохраните (Ctrl+S); прежняя версия останется рядом как `PAYLOAD.bak`.
+
+Where the save is · Где лежит сейв:
+
+```
+dod3-recomp: <folder with dod3.exe>\gamedata\dev_hdd0\home\00000001\savedata\NPUB31251-SAVE\PAYLOAD
+RPCS3:       <folder with rpcs3.exe>\dev_hdd0\home\00000001\savedata\<ID>-SAVE\PAYLOAD
+             <ID>: BLUS31197, NPUB31251, NPEB01407, BLJM61043
+```
+
+The PAYLOAD format is the same in every region, so a save edited here can be
+moved between these folders.
+
+A save folder holds `PARAM.SFO`, `PARAM.PFD` and `PAYLOAD`. Only `PAYLOAD` is
+edited. dod3-recomp and RPCS3 keep it **unencrypted** (their `PARAM.PFD` is an
+8-byte stub), so nothing has to be re-signed. A `PAYLOAD` copied from a real PS3
+is encrypted: the editor says so and refuses it; decrypt it first with Apollo
+Save Tool / Bruteforce Save Data, and re-sign it before putting it back on a PS3.
+
+### What it edits · Что редактируется
+
+| Tab | Fields |
+|---|---|
+| **Resources / Ресурсы** | Carried gold (+100 000, Max 999 999 999), total gold earned, Zero's experience (Max), the 5 weapon-upgrade materials (presets 50 / 99 / 999, Max all) |
+| **Progress & unlocks / Прогресс и анлоки** | Counters for missions, Accord's requests and weapons per kind; one-click unlocks for all missions, all Accord's requests, all swords / spears / combat bracers / chakrams; a view of each weapon table (id, level, DLC) |
+| **File info / О файле** | Path, size, header, encryption check, PARAM.PFD kind, backup, list of changed offsets (old → new), the offset map |
+
+Unlocks are **non-destructive**: entries that already hold a value (a mission's
+rank, a weapon's level, a DLC weapon) are never overwritten; only missing ones
+are added.
+
+## Save format (decrypted `PAYLOAD`)
+
+49 152 (0xC000) bytes, every value a big-endian `u32`. Offsets from the public
+[Apollo Save Tool patches](https://github.com/bucanero/apollo-patches/blob/main/PS3/NPJB00380.savepatch)
+(savedata.jp), checked byte by byte against a real dod3-recomp save:
+
+| Offset | Field | Reference save | Editor |
+|---|---|---|---|
+| `0x0000` | Header, always `0x00000006`; `0x04`–`0x43` are `0xFF` padding | 6 | check |
+| `0x004C` | Carried gold | 52 507 | edit |
+| `0x0050` | Zero's level (inferred: matches the in-game level, not in Apollo) | 60 | read-only |
+| `0x0054` | Zero's experience | 1 106 100 | edit |
+| `0x0058`–`0x0064` | 4 × u32, one per weapon kind; values fall inside each kind's id range — most likely the **equipped weapon id** per kind (inferred) | 9, 9, 10, 8 | read-only |
+| `0x02AC`–`0x02BC` | 5 weapon-upgrade materials | 95, 37, 29, 24, 26 | edit, 0–999 |
+| `0x02C4` | Mission progress value (Apollo's "All Mission Clear" sets 47) | 47 | unlock |
+| `0x02CC` | 48 mission entries; 0 = not cleared, else 1/2/3/4 (rank or branch state) | all 48 set | unlock |
+| `0x04D0` | 72 Accord's request entries; 0 = not done, else 1/2/4 | 37 of 72 | unlock |
+| `0x08C8` | Swords: 64 slots × 12 bytes | 22 owned (ids 0–21) | unlock |
+| `0x0BC8` | Spears | 13 owned (ids 0–12) | unlock |
+| `0x0EC8` | Combat bracers | 11 owned (ids 0–10) | unlock |
+| `0x11C8` | Chakrams | 11 owned (ids 0–10) | unlock |
+| `0x2294` | Total gold earned | 600 000 | edit |
+
+**Weapon slot** (12 bytes): `u32 id`, `u32 level` (0-based, 0–3 = Lv1–Lv4),
+`u32 flags` (0 or 2; Apollo writes 2 for a newly given weapon). An empty slot is
+`FFFFFFFF 00000000 00000000`. The game keeps owned weapons packed at the start
+of the table in id order. Apollo's "all weapons" patches cover ids 0–17 (swords),
+0–11 (spears), 0–10 (bracers) and 0–9 (chakrams); higher ids, as in the
+reference save, are DLC weapons. The editor fills only missing base-game ids
+(level 0, flags 2), keeps every existing slot as it is and keeps the id order.
+
+There is no checksum inside `PAYLOAD`; on a PS3 only `PARAM.PFD` signs it.
+
+## Building · Сборка
+
+Cross-compiling from Linux (what the release is built with):
+
+```sh
+sudo apt install mingw-w64 g++ cmake make
+make            # -> bin/dod3-save-editor.exe (static: no libstdc++/libgcc/winpthread DLLs)
+make test       # save-format tests + headless UI smoke test, native
+make package    # packages/dod3-save-editor-win64.zip and -src.zip
+```
+
+With CMake (Windows with MSVC or MinGW, or cross):
+
+```sh
+cmake -B obj -DCMAKE_TOOLCHAIN_FILE=tools/mingw-w64.cmake && cmake --build obj   # cross
+cmake -B obj && cmake --build obj --config Release                                # on Windows
+```
+
+The tests run against a real save when one is at `tests/data/PAYLOAD` (not
+shipped: it is someone's save) and always run the synthetic checks:
+`./bin/test_save_format path/to/PAYLOAD` also works.
+
+The program imports only system DLLs: `KERNEL32`, `USER32`, `GDI32`, `SHELL32`,
+`COMDLG32`, `dwmapi`, `d3d11`, `D3DCOMPILER_47` and `msvcrt`.
+
+## Layout · Структура
+
+```
+src/save_format.{h,cpp}   the PAYLOAD format: load/validate/save (+.bak), fields, unlocks. Pure C++17.
+src/ui_theme.{h,cpp}      palette, Inter fonts, drawn widgets and the Zero-flower motif (ImDrawList only)
+src/ui_editor.{h,cpp}     the editor as an ImGui panel; platform hooks via EditorHost
+src/main_win32.cpp        Win32 window, D3D11, dark title bar, DPI, dialogs, drag and drop
+assets/                   icon (drawn by tools/make_icon.py), manifest, resources
+tools/embed_fonts.cmake   Inter TTF -> C arrays (as dod3-recomp does)
+third_party/imgui         Dear ImGui 1.92.9b (core, win32 + dx11 backends), as in dod3-recomp
+third_party/fonts/inter   Inter 4.1 (Latin + Cyrillic), SIL OFL 1.1
+tests/                    test_save_format.cpp (format), ui_smoke.cpp (headless UI run, fails on any ImGui assert)
+```
+
+### Using it inside dod3-recomp
+
+`save_format.*` has no dependencies and can be compiled into the launcher as
+is. The panel is platform-free too: create a `dod3ui::SaveEditor` with an
+`EditorHost` that supplies the open/save dialogs, call `theme::load_fonts()` /
+`theme::apply_style()` (or map the palette to the launcher's `look`), and call
+`draw_panel()` inside a page or tab. Both projects use Dear ImGui 1.92.9b and
+Inter.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The release archive also carries
+`THIRD_PARTY_LICENSES.txt` for the components built into the program. Dear ImGui is MIT; Inter is under the SIL Open
+Font License 1.1. Drakengard is a trademark of Square Enix; this project is not
+affiliated with it.
