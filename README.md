@@ -64,28 +64,53 @@ are added.
 
 ### Look and feel · Оформление (1.3.2)
 
-- **Accent colour / Цвет акцента.** By default the accent follows the Windows
-  accent colour and updates live when it changes. The round button left of
+- **Accent colour / Цвет акцента.** 
+  By default the accent follows the Windows
+  accent colour and updates live when it changes. 
+  The round button left of
   RU / EN opens a hue wheel with presets (System, the original crimson, azure,
-  emerald, amethyst, amber, rose, teal). Only accents change (buttons,
+  emerald, amethyst, amber, rose, teal). 
+  Only accents change (buttons,
   highlights, the drop-zone border and glow, checkmarks, the logo); the dark
-  background stays. Very pale or very dark picks are clamped so text stays
-  readable. The choice is stored in `settings.ini` next to the program when
-  that file exists (portable use), otherwise in
+  background stays. 
+  Very pale or very dark picks are clamped so text stays
+  readable. 
+  The selection is saved in the `settings.ini` file, located at
   `%APPDATA%\dod3-save-editor\settings.ini`.
-  По умолчанию акцент берётся из Windows и меняется вместе с ним. Круглая
-  кнопка слева от RU / EN открывает цветовой круг и пресеты.
-- **Two corner companions / Два спутника в углах.** Bloom sits on the left,
-  Zero on the right. You can interact with them. Each can be turned off under
-  the accent popup (Companions).
+  
+  По умолчанию цвет выделения соответствует
+  цвету выделения в Windows и обновляется в режиме реального времени при его изменении.
+  Круглая кнопка слева от
+  RU / EN открывает колесо оттенков с предустановками («Система», исходный малиновый, лазурный,
+  изумрудный, аметистовый, янтарный, розовый, бирюзовый).
+  Меняются только акценты (кнопки,
+  подсветка, граница и свечение зоны перетаскивания, галочки, логотип); тёмный
+  фон остаётся неизменным.
+  Очень бледные или очень тёмные оттенки ограничиваются, чтобы текст оставался
+  читаемым.
+  Настройки сохраняются в файле `settings.ini`, расположенном по адресу
+  `%APPDATA%\dod3-save-editor\settings.ini`.
+  
+- **Two corner companions / Два спутника в углах.**
+  Bloom sits on the left, Zero on the right. You can interact with them.
+  Each can be turned off under the accent popup (Companions).
+
   В углах сидят два спутника, Bloom слева и Zero справа. С ними можно
   взаимодействовать. Каждого можно выключить в окне акцента (Спутники).
-- **Something on the drop screen / Кое-что на экране загрузки.** Linger over
-  the empty drop zone. The English tooltip follows the UI language (and
-  has a Russian translation).
-- **Letters in the background / Буквы на фоне.** After a PAYLOAD is open,
-  faint Celestial Alphabet letters drift behind the panels. Shake the
-  cursor and they may have something to say.
+
+- **Something on the drop screen / Кое-что на экране загрузки.**
+  Linger over the empty drop zone. The English tooltip follows the UI language
+  (and has a Russian translation).
+
+  Задержитесь над пустой зоной перетаскивания. Подсказка следует языку
+  интерфейса.
+
+- **Letters in the background / Буквы на фоне.**
+  After a PAYLOAD is open, faint Celestial Alphabet letters drift behind the
+  panels. Shake the cursor and they may have something to say.
+
+  Когда PAYLOAD открыт, за панелями плывут бледные буквы небесного алфавита.
+  Тряхните курсор, и у них может найтись что сказать.
 
 ## Save format (decrypted `PAYLOAD`)
 
