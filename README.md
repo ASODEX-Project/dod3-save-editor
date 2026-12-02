@@ -75,64 +75,11 @@ are added.
   `%APPDATA%\dod3-save-editor\settings.ini`.
   По умолчанию акцент берётся из Windows и меняется вместе с ним. Круглая
   кнопка слева от RU / EN открывает цветовой круг и пресеты.
-- **Two corner companions / Два спутника в углах.** Bloom (an original ink
-  spirit with a white flower) sits on the left, Zero on the right. Both are
-  drawn from FaaSNER's emotion sprite sheets, so every face is real art, and
-  both grow with the window. They take turns: the one nearer the cursor
-  reacts, the other idles. Each can be turned off under the accent popup
-  (Companions); the choice is stored in settings.ini.
-  - Bloom idles with a gentle closed-mouth smile and follows the cursor with her eyes. Leave the
-    program alone for about a minute (no mouse or keyboard) and she gives
-    you a calm, disapproving look; any input brings the smile back. Zero does
-    not follow the cursor with her eyes.
-  - Rest the cursor on one and they smile. Wiggle it side to side over them
-    (petting) and they make a cat face, sometimes with a tongue out.
-  - Press and hold the left button on Bloom and drag her around the window.
-    Slowly, she is delighted and kicks her little feet; fast, she gets
-    scared and then dizzy. She drops with a small bounce and stays where she
-    landed for a while, then walks back to her corner. A quick click without
-    moving is still a click.
-  - Try to drag Zero and she refuses: she gets angry and kicks the cursor a
-    few times.
-  - Rush at them: Bloom gets scared and slips behind the window frame.
-    Zero keeps a poker face and simply steps back; sometimes she gets angry,
-    kicks the cursor away and sulks behind the frame for a couple of seconds.
-  - Do not grab Bloom by her flower. Press and hold the left button on the
-    little sprout and she struggles and gets angry. About 45% of the time she
-    wriggles free on her own after a second or two. Otherwise Zero loses
-    patience, draws a small sword, leaps up to the window's close button and
-    cuts the program, which then "crashes" (a short freeze and glitch) and
-    closes. Before that, any unsaved edits are written to a recovery file in
-    `%APPDATA%\dod3-save-editor\recovery`. The PAYLOAD itself is never
-    touched. If the recovery file cannot be written, nothing is closed. On
-    the next start a fake error box offers to restore the unsaved edits or
-    discard them. With no unsaved edits it just closes. If Zero is turned
-    off under Companions, Bloom always breaks free; if Bloom is off there is
-    nothing to grab.
-  - Drag Bloom close to Zero: Zero looks at you sideways, reaches out an
-    arm, takes Bloom and hides her behind herself. After about 8 seconds Bloom
-    walks back to her corner.
-  - Hover the window's close button and Zero looks sad, Bloom pleads. Hover
-    a companion's own checkbox and they plead too.
-  - Shake the cursor and Bloom gets dizzy. After a save they are happy;
-    while you edit values Zero looks skeptical.
-  - Rush to max everything right after opening a save and Zero may take a
-    bite, then leave until you restart; Bloom looks scared.
-  - Click one of them six times quickly and see what happens.
-  Блум по умолчанию с лёгкой улыбкой закрытым ртом и следит глазами за курсором
-  (Зеро глазами не следит); если минуту ничего не трогать - смотрит осуждающе.
-  Блум можно взять левой кнопкой и таскать по окну: медленно - радуется и
-  дрыгает ножками, быстро - пугается и у неё кружится голова; отпустите -
-  упадёт, немного побудет там и пойдёт домой. Зеро таскать нельзя: разозлится
-  и надаёт курсору. При резком приближении Блум пугается, а Зеро делает
-  покерфейс и отступает за рамку. Шесть быстрых кликов по любому - секрет.
-  Не трогайте Блум за цветок: она вырывается и злится, примерно в 45% случаев
-  вырывается сама, иначе Зеро достаёт меч, прыгает к кнопке закрытия и
-  «ломает» программу. Перед этим несохранённые правки записываются в
-  файл восстановления (`%APPDATA%\dod3-save-editor\recovery`); сам PAYLOAD
-  не трогается. При следующем запуске - «ошибка» с выбором: восстановить или
-  отбросить. Если подтащить Блум к Зеро, та косо посмотрит, протянет руку и
-  спрячет Блум за собой; примерно через 8 секунд Блум возвращается в угол.
+- **Two corner companions / Два спутника в углах.** Bloom sits on the left,
+  Zero on the right. You can interact with them. Each can be turned off under
+  the accent popup (Companions).
+  В углах сидят два спутника, Bloom слева и Zero справа. С ними можно
+  взаимодействовать. Каждого можно выключить в окне акцента (Спутники).
 - **Something on the drop screen / Кое-что на экране загрузки.** Linger over
   the empty drop zone. The English tooltip follows the UI language (and
   has a Russian translation).
@@ -205,9 +152,9 @@ src/save_format.{h,cpp}   the PAYLOAD format: load/validate/save (+.bak), fields
 src/ui_theme.{h,cpp}      palette, Inter fonts, drawn widgets and the Zero-flower motif (ImDrawList only)
 src/ui_editor.{h,cpp}     the editor as an ImGui panel; platform hooks via EditorHost
 src/settings.{h,cpp}      settings.ini: language, accent, backups, companion toggles
-src/celestial.{h,cpp}     Celestial Alphabet letters, drawn as vectors (the drop-zone secret and the background drift)
-src/mascot.{h,cpp}        Bloom and Zero, the corner companions (sprite frames, moods, easter eggs)
-src/recovery.{h,cpp}      recovery file for unsaved edits before the fake crash. Pure C++17.
+src/celestial.{h,cpp}     Celestial Alphabet letters, drawn as vectors
+src/mascot.{h,cpp}        Bloom and Zero, the corner companions
+src/recovery.{h,cpp}      recovery file for unsaved edits. Pure C++17.
 assets/mascot/            sprite atlases cut by tools/cut_sprites.py from the sheets in design/
 src/main_win32.cpp        Win32 window, D3D11, dark title bar, DPI, dialogs, drag and drop, system accent, links
 assets/                   icon (drawn by tools/make_icon.py), manifest, resources
