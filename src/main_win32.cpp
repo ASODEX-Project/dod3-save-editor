@@ -27,6 +27,7 @@
 #include "ui_theme.h"
 
 #include <algorithm>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -245,6 +246,12 @@ LRESULT WINAPI wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         mmi->ptMinTrackSize.y = (LONG)(560 * s);
         return 0;
     }
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+        if (g_editor) g_editor->on_system_accent_changed();
+        break;
+    case WM_SETTINGCHANGE:
+        if (g_editor && lp && lstrcmpiW((LPCWSTR)lp, L"ImmersiveColorSet") == 0) g_editor->on_system_accent_changed();
+        break;
     case WM_DPICHANGED: {
         g_pending_dpi = (float)HIWORD(wp) / 96.0f;
         const RECT* r = (const RECT*)lp;
@@ -281,6 +288,68 @@ LRESULT WINAPI wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 }   // namespace
+
+/* ---------------------------------------------------------------- accent, settings, links */
+
+/* The Windows accent colour as 0xRRGGBB, or -1. AccentColor is stored as
+ * 0xAABBGGRR; DwmGetColorizationColor (0xAARRGGBB) is the fallback. */
+static long system_accent()
+{
+    DWORD v = 0, size = sizeof v;
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\DWM", L"AccentColor", RRF_RT_REG_DWORD, nullptr, &v,
+                     &size) == ERROR_SUCCESS)
+        return (long)(((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF));
+    DWORD c = 0;
+    BOOL opaque = FALSE;
+    if (SUCCEEDED(DwmGetColorizationColor(&c, &opaque))) return (long)(c & 0xFFFFFF);
+    size = sizeof v;
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\DWM", L"ColorizationColor", RRF_RT_REG_DWORD, nullptr,
+                     &v, &size) == ERROR_SUCCESS)
+        return (long)(v & 0xFFFFFF);
+    return -1;
+}
+
+/* settings.ini next to the program when one is already there (portable use),
+ * otherwise %APPDATA%/dod3-save-editor/settings.ini */
+static fs::path settings_path()
+{
+    wchar_t exe[MAX_PATH * 2] = {};
+    if (GetModuleFileNameW(nullptr, exe, (DWORD)(sizeof exe / sizeof exe[0]))) {
+        const fs::path local = fs::path(exe).parent_path() / L"settings.ini";
+        std::error_code ec;
+        if (fs::exists(local, ec)) return local;
+    }
+    wchar_t* appdata = nullptr;
+    fs::path p;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appdata)) && appdata) {
+        p = fs::path(appdata) / L"dod3-save-editor" / L"settings.ini";
+        std::error_code ec;
+        fs::create_directories(p.parent_path(), ec);
+    }
+    CoTaskMemFree(appdata);
+    return p;
+}
+
+/* where Zero's rescued edits go: %APPDATA%/dod3-save-editor/recovery (created when something is written) */
+static fs::path recovery_dir()
+{
+    wchar_t* appdata = nullptr;
+    fs::path p;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appdata)) && appdata)
+        p = fs::path(appdata) / L"dod3-save-editor" / L"recovery";
+    CoTaskMemFree(appdata);
+    return p;
+}
+
+static void open_url(const char* url)
+{
+    /* only our fixed https links reach this */
+    if (std::strncmp(url, "https://", 8) != 0) return;
+    const int n = MultiByteToWideChar(CP_UTF8, 0, url, -1, nullptr, 0);
+    std::wstring w((size_t)n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, url, -1, w.data(), n);
+    ShellExecuteW(g_hwnd, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
 {
@@ -338,7 +407,23 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     dod3ui::EditorHost host;
     host.pick_open = pick_open;
     host.pick_save = pick_save;
+    host.open_url = open_url;
+    host.system_accent = system_accent;
+    host.settings_path = settings_path();
+    host.recovery_dir = recovery_dir();
+    host.ui_language = []() -> uint16_t { return (uint16_t)GetUserDefaultUILanguage(); };
+    host.close_button_hovered = []() -> bool {
+        if (!g_hwnd) return false;
+        POINT pt;
+        if (!GetCursorPos(&pt)) return false;
+        return SendMessageW(g_hwnd, WM_NCHITTEST, 0, MAKELPARAM((SHORT)pt.x, (SHORT)pt.y)) == HTCLOSE;
+    };
     dod3ui::SaveEditor editor(host);
+    {
+        LARGE_INTEGER qpc;
+        QueryPerformanceCounter(&qpc);
+        editor.mascots().reseed((unsigned)(qpc.QuadPart ^ (qpc.QuadPart >> 32) ^ GetCurrentProcessId() * 2654435761u));
+    }
     g_editor = &editor;
 
     /* a PAYLOAD dropped on the .exe, or given on the command line */
@@ -355,7 +440,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     UpdateWindow(g_hwnd);
 
     std::string title;
-    bool done = false;
+    bool done = false, shaking = false;
+    RECT shake_base = {};
     while (!done) {
         MSG m;
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
@@ -391,6 +477,23 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
         ImGui::NewFrame();
         editor.draw_window();
         ImGui::Render();
+        /* Zero's sword: the window shakes and the picture tears while the program "crashes" */
+        {
+            const double now = ImGui::GetTime();
+            const ImVec2 sh = editor.mascots().window_shake(now);
+            if ((sh.x != 0.0f || sh.y != 0.0f) && !IsZoomed(g_hwnd)) {
+                if (!shaking) {
+                    GetWindowRect(g_hwnd, &shake_base);
+                    shaking = true;
+                }
+                SetWindowPos(g_hwnd, nullptr, shake_base.left + (int)sh.x, shake_base.top + (int)sh.y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            } else if (shaking) {
+                SetWindowPos(g_hwnd, nullptr, shake_base.left, shake_base.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                shaking = false;
+            }
+            editor.mascots().apply_glitch(ImGui::GetDrawData(), now);
+        }
 
         const std::string t = editor.window_title();
         if (t != title) {

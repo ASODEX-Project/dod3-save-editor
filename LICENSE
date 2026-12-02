@@ -25,3 +25,5 @@ Third-party components (their own licenses, included in the source package):
   Dear ImGui 1.92.9b (c) 2014-2026 Omar Cornut          MIT   third_party/imgui/LICENSE.txt
   Inter 4.1 (c) 2016 The Inter Project Authors          SIL Open Font License 1.1
                                                               third_party/fonts/inter/LICENSE.txt
+  stb_image v2.34 (c) Sean Barrett                      public domain / MIT
+                                                              third_party/stb/stb_image.h

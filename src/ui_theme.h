@@ -18,9 +18,13 @@ constexpr ImU32 kBgDeep = IM_COL32(9, 9, 12, 255);
 constexpr ImU32 kCard = IM_COL32(23, 22, 28, 255);
 constexpr ImU32 kCardHi = IM_COL32(30, 28, 36, 255);
 constexpr ImU32 kLine = IM_COL32(255, 255, 255, 18);
-constexpr ImU32 kCrimson = IM_COL32(184, 37, 56, 255);    /* #B82538 */
-constexpr ImU32 kCrimsonHi = IM_COL32(214, 52, 71, 255);  /* #D63447 */
-constexpr ImU32 kCrimsonLo = IM_COL32(120, 24, 38, 255);
+/* The accent: crimson by default (#B82538 / #D63447), or derived from the
+ * system or a user-picked colour by set_accent(). Only coloured elements use
+ * it; the background, text and gold stay as they are. */
+constexpr ImU32 kDefaultAccent = IM_COL32(184, 37, 56, 255);   /* #B82538 */
+extern ImU32 kCrimson;     /* the accent */
+extern ImU32 kCrimsonHi;   /* lighter: hover, highlights */
+extern ImU32 kCrimsonLo;   /* darker: pressed, gradients */
 constexpr ImU32 kText = IM_COL32(234, 230, 225, 255);     /* #EAE6E1 ivory */
 constexpr ImU32 kDim = IM_COL32(168, 162, 160, 255);
 constexpr ImU32 kFaint = IM_COL32(112, 108, 112, 255);
@@ -45,6 +49,19 @@ void load_fonts();
  * when the window moves to another monitor. */
 void apply_style(float dpi_scale);
 float dpi();   /* the scale last applied */
+
+/* Sets the accent from any colour. Saturation and lightness are clamped so
+ * it stays readable on the dark background; the ImGui style follows. */
+void set_accent(ImU32 colour);
+ImU32 accent_source();                 /* the colour last passed to set_accent */
+ImU32 readable_accent(ImU32 colour);   /* the clamped version set_accent would use */
+
+ImU32 hsl_colour(float hue01, float sat, float light);
+float hue_of(ImU32 colour);   /* 0..1 */
+
+/* Small vector icons, centred on c with radius r */
+void icon_github(ImDrawList* dl, ImVec2 c, float r, ImU32 colour);   /* a cat-in-a-circle mark, drawn by us */
+void icon_globe(ImDrawList* dl, ImVec2 c, float r, ImU32 colour);
 
 ImU32 alpha(ImU32 c, float a);
 ImU32 mix(ImU32 a, ImU32 b, float t);

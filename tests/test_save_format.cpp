@@ -8,6 +8,7 @@
  * The reference save (tests/data/PAYLOAD) is a real dod3-recomp save, which is
  * not shipped in the source package; without it those tests are skipped.
  */
+#include "recovery.h"
 #include "save_format.h"
 
 #include <cstdio>
@@ -274,6 +275,104 @@ static void test_rejects()
     CHECK(error_text(Error::Encrypted)[0] != 0);
 }
 
+
+/* Recovery after the program was closed from under the user (Zero's sword): the unsaved edits are
+ * kept in a small file, the PAYLOAD itself is never touched, and restoring leaves the editor dirty. */
+static void test_recovery()
+{
+    std::printf("[synthetic] recovery file: write, read, restore, original untouched\n");
+    const fs::path d = tmp_dir() / "recovery-case";
+    fs::remove_all(d);
+    fs::create_directories(d);
+    const fs::path rdir = d / "recovery";
+    std::vector<uint8_t> plain(kPayloadSize, 0xFF);
+    write_u32be(plain.data(), kHeaderMagic);
+    write_u32be(&plain[off::CarryGold], 1000);
+    write_u32be(&plain[off::ZeroExp], 5);
+    const fs::path orig = d / u8"\u0434\u0440\u0430\u043a PAYLOAD";   /* a non-ASCII name */
+    write_all(orig, plain);
+    const auto before = read_all(orig);
+    const auto mtime = fs::last_write_time(orig);
+
+    SaveFile s;
+    CHECK(s.load(orig) == Error::None);
+    /* nothing unsaved: nothing is written (and that counts as success) */
+    CHECK(recovery_write(rdir, s));
+    CHECK(!fs::exists(recovery_file(rdir)));
+    Recovery none;
+    CHECK(!recovery_read(rdir, none));
+    CHECK(recovery_write(rdir, SaveFile()));   /* not even loaded */
+
+    s.set_carry_gold(999999);
+    s.set_material(2, 77);
+    CHECK_EQ(s.changed_words().size(), 2u);
+    CHECK(recovery_write(rdir, s));
+    CHECK(fs::exists(recovery_file(rdir)));
+    CHECK(!fs::exists(recovery_file(rdir).string() + ".tmp"));
+    CHECK(read_all(orig) == before);                     /* the PAYLOAD was not touched ... */
+    CHECK(fs::last_write_time(orig) == mtime);           /* ... not even rewritten */
+    CHECK(!fs::exists(orig.string() + ".bak"));          /* and no backup was made either */
+
+    Recovery rec;
+    CHECK(recovery_read(rdir, rec));
+    CHECK(rec.original_path == orig);
+    CHECK_EQ(rec.edits.size(), 2u);
+    CHECK_EQ(rec.edits[0].offset, (uint32_t)off::CarryGold);
+    CHECK_EQ(rec.edits[0].original, 1000u);
+    CHECK_EQ(rec.edits[0].value, 999999u);
+
+    /* restore into a fresh editor state: dirty, edits back, still nothing written to the file */
+    SaveFile r;
+    const RecoveryResult res = recovery_apply(rec, r);
+    CHECK(res.error == Error::None);
+    CHECK_EQ(res.applied, 2);
+    CHECK_EQ(res.skipped, 0);
+    CHECK(r.dirty());
+    CHECK_EQ(r.carry_gold(), 999999u);
+    CHECK_EQ(r.material(2), 77u);
+    CHECK(r.bytes() == s.bytes());
+    CHECK(read_all(orig) == before);
+    /* saving afterwards goes through the normal path, with its .bak */
+    fs::path bak;
+    CHECK(r.save(orig, true, &bak) == Error::None);
+    CHECK(read_all(bak) == before);
+    CHECK_EQ(SaveFile().u32(0), 0u);
+
+    /* a word that changed on disk since is left alone and counted */
+    write_u32be(&plain[off::CarryGold], 4242);
+    write_all(orig, plain);
+    SaveFile r2;
+    const RecoveryResult res2 = recovery_apply(rec, r2);
+    CHECK_EQ(res2.applied, 1);
+    CHECK_EQ(res2.skipped, 1);
+    CHECK_EQ(r2.carry_gold(), 4242u);
+
+    /* a missing original is reported, not invented */
+    fs::remove(orig);
+    SaveFile r3;
+    CHECK(recovery_apply(rec, r3).error == Error::OpenFailed);
+    CHECK(!r3.loaded());
+
+    /* a damaged recovery file is refused */
+    {
+        std::ifstream f(recovery_file(rdir), std::ios::binary);
+        std::string txt((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        f.close();
+        std::string bad = txt;
+        bad[bad.find("999999") == std::string::npos ? 20 : bad.find("999999") - 3] ^= 1;
+        { std::ofstream o(recovery_file(rdir), std::ios::binary | std::ios::trunc); o << bad; }
+        Recovery x;
+        CHECK(!recovery_read(rdir, x));
+        { std::ofstream o(recovery_file(rdir), std::ios::binary | std::ios::trunc); o << txt.substr(0, txt.size() / 2); }
+        CHECK(!recovery_read(rdir, x));
+        { std::ofstream o(recovery_file(rdir), std::ios::binary | std::ios::trunc); o << "hello"; }
+        CHECK(!recovery_read(rdir, x));
+    }
+    recovery_remove(rdir);
+    CHECK(!fs::exists(recovery_file(rdir)));
+    recovery_remove(rdir);   /* removing nothing is fine */
+}
+
 int main(int argc, char** argv)
 {
     fs::path payload = argc > 1 ? fs::path(argv[1]) : fs::path(DOD3_TEST_DATA_DIR) / "PAYLOAD";
@@ -287,6 +386,7 @@ int main(int argc, char** argv)
         std::printf("(no reference PAYLOAD at %s: real-save tests skipped)\n", payload.string().c_str());
     }
     test_rejects();
+    test_recovery();
     std::printf("\n%d passed, %d failed\n", g_passed, g_failed);
     return g_failed ? 1 : 0;
 }

@@ -15,6 +15,13 @@ namespace theme {
 Fonts fonts;
 static float g_dpi = 1.0f;
 
+ImU32 kCrimson = IM_COL32(184, 37, 56, 255);
+ImU32 kCrimsonHi = IM_COL32(214, 52, 71, 255);
+ImU32 kCrimsonLo = IM_COL32(120, 24, 38, 255);
+static ImU32 g_accent_source = kDefaultAccent;
+
+static void apply_colours();
+
 float dpi() { return g_dpi; }
 
 ImU32 alpha(ImU32 c, float a)
@@ -72,6 +79,15 @@ void apply_style(float dpi_scale)
     s.CellPadding = ImVec2(8, 6);
     s.FontSizeBase = kFontSize;
 
+    apply_colours();
+
+    s.ScaleAllSizes(g_dpi);
+    s.FontScaleDpi = g_dpi;
+}
+
+static void apply_colours()
+{
+    ImGuiStyle& s = ImGui::GetStyle();
     ImVec4* c = s.Colors;
     c[ImGuiCol_Text] = v4(kText);
     c[ImGuiCol_TextDisabled] = v4(kFaint);
@@ -109,8 +125,91 @@ void apply_style(float dpi_scale)
     c[ImGuiCol_ModalWindowDimBg] = ImVec4(0.02f, 0.02f, 0.03f, 0.70f);
     c[ImGuiCol_NavCursor] = v4(alpha(kCrimsonHi, 0.8f));
 
-    s.ScaleAllSizes(g_dpi);
-    s.FontScaleDpi = g_dpi;
+}
+
+static ImU32 hsl(float h, float sat, float l)
+{
+    float r, g, b;
+    /* ImGui's HSV, from HSL */
+    const float v = l + sat * std::min(l, 1.0f - l);
+    const float sv = v <= 0.0f ? 0.0f : 2.0f * (1.0f - l / v);
+    ImGui::ColorConvertHSVtoRGB(h, sv, v, r, g, b);
+    return IM_COL32((int)(r * 255 + 0.5f), (int)(g * 255 + 0.5f), (int)(b * 255 + 0.5f), 255);
+}
+
+static void to_hsl(ImU32 c, float* h, float* sat, float* l)
+{
+    const ImVec4 f = ImGui::ColorConvertU32ToFloat4(c);
+    float hh, sv, v;
+    ImGui::ColorConvertRGBtoHSV(f.x, f.y, f.z, hh, sv, v);
+    const float ll = v * (1.0f - sv * 0.5f);
+    *h = hh;
+    *l = ll;
+    *sat = (ll <= 0.0f || ll >= 1.0f) ? 0.0f : (v - ll) / std::min(ll, 1.0f - ll);
+}
+
+ImU32 readable_accent(ImU32 c)
+{
+    float h, sat, l;
+    to_hsl(c, &h, &sat, &l);
+    /* grey system accents keep a hint of colour; neon ones are tamed */
+    sat = std::clamp(sat, 0.35f, 0.80f);
+    l = std::clamp(l, 0.40f, 0.56f);
+    return hsl(h, sat, l);
+}
+
+void set_accent(ImU32 colour)
+{
+    g_accent_source = colour | IM_COL32_A_MASK;
+    float h, sat, l;
+    to_hsl(readable_accent(g_accent_source), &h, &sat, &l);
+    kCrimson = hsl(h, sat, l);
+    kCrimsonHi = hsl(h, std::min(1.0f, sat + 0.06f), std::min(0.66f, l + 0.10f));
+    kCrimsonLo = hsl(h, sat, std::max(0.18f, l - 0.17f));
+    if (ImGui::GetCurrentContext()) apply_colours();
+}
+
+ImU32 accent_source() { return g_accent_source; }
+
+ImU32 hsl_colour(float h, float sat, float l) { return hsl(h, sat, l); }
+
+float hue_of(ImU32 c)
+{
+    float h, sat, l;
+    to_hsl(c, &h, &sat, &l);
+    return h;
+}
+
+void icon_github(ImDrawList* dl, ImVec2 c, float r, ImU32 col)
+{
+    /* a filled disc with a cat silhouette cut out in the background colour */
+    dl->AddCircleFilled(c, r, col, 32);
+    const ImU32 bg = kBgDeep;
+    const float hy = c.y - r * 0.12f;
+    dl->AddEllipseFilled(ImVec2(c.x, hy), ImVec2(r * 0.46f, r * 0.40f), bg, 0.0f, 24);
+    /* ears */
+    dl->AddTriangleFilled(ImVec2(c.x - r * 0.42f, hy - r * 0.10f), ImVec2(c.x - r * 0.38f, hy - r * 0.52f),
+                          ImVec2(c.x - r * 0.12f, hy - r * 0.34f), bg);
+    dl->AddTriangleFilled(ImVec2(c.x + r * 0.42f, hy - r * 0.10f), ImVec2(c.x + r * 0.38f, hy - r * 0.52f),
+                          ImVec2(c.x + r * 0.12f, hy - r * 0.34f), bg);
+    /* neck down to the rim */
+    const ImVec2 q[4] = { ImVec2(c.x - r * 0.2f, hy + r * 0.3f), ImVec2(c.x + r * 0.2f, hy + r * 0.3f),
+                          ImVec2(c.x + r * 0.17f, c.y + r * 0.96f), ImVec2(c.x - r * 0.17f, c.y + r * 0.96f) };
+    dl->AddConvexPolyFilled(q, 4, bg);
+    /* the tail, curling to the left */
+    dl->AddBezierCubic(ImVec2(c.x - r * 0.2f, c.y + r * 0.45f), ImVec2(c.x - r * 0.45f, c.y + r * 0.5f),
+                       ImVec2(c.x - r * 0.5f, c.y + r * 0.25f), ImVec2(c.x - r * 0.62f, c.y + r * 0.3f), bg,
+                       std::max(1.0f, r * 0.13f), 10);
+}
+
+void icon_globe(ImDrawList* dl, ImVec2 c, float r, ImU32 col)
+{
+    const float th = std::max(1.0f, r * 0.13f);
+    dl->AddCircle(c, r * 0.92f, col, 32, th);
+    dl->AddEllipse(c, ImVec2(r * 0.4f, r * 0.92f), col, 0.0f, 24, th);
+    dl->AddLine(ImVec2(c.x - r * 0.92f, c.y), ImVec2(c.x + r * 0.92f, c.y), col, th);
+    dl->AddLine(ImVec2(c.x - r * 0.75f, c.y - r * 0.48f), ImVec2(c.x + r * 0.75f, c.y - r * 0.48f), col, th * 0.8f);
+    dl->AddLine(ImVec2(c.x - r * 0.75f, c.y + r * 0.48f), ImVec2(c.x + r * 0.75f, c.y + r * 0.48f), col, th * 0.8f);
 }
 
 /* One petal: a pointed leaf from the centre outwards, as two cubic curves. */
